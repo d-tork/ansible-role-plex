@@ -34,6 +34,9 @@ tautulli_config_location: /etc/tautulli-config.ini
 # Tautulli data location (recommended is to NOT put it in your Tautulli exec dir)
 tautulli_data_location: "{{ tautulli_install_location }}/data"
 
+# If the role opens the Plex ports in ufw (plexmediaserver-all profile, any source)
+plex_manage_ufw: true
+
 # If plexupdate will get installed
 plexupdate_install: true
 # Version of Tautulli to install, gets passed to git module
