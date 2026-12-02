@@ -26,22 +26,40 @@
 - name: Install Plex for Debian family.
   when: ansible_os_family == "Debian"
   block:
-    - name: Install apt-transport-https
+    - name: Install apt prerequisites
       ansible.builtin.apt:
-        name: apt-transport-https
+        name:
+          - apt-transport-https
+          - gnupg
         state: present
 
-    # based on https://stackoverflow.com/a/71384057
-    # TODO: update to newer DEB822 format in 2024
-    - name: Add Plex apt key (Debian).
+    # Plex moved its apt repo to repo.plex.tv in 2025; the old
+    # downloads.plex.tv/repo/deb URL now 404s and breaks `apt update`.
+    - name: Remove retired Plex apt repo (Debian).
+      ansible.builtin.apt_repository:
+        repo: "deb [arch=amd64 signed-by=/etc/apt/keyrings/plex.asc] https://downloads.plex.tv/repo/deb public main"
+        state: absent
+        update_cache: false
+
+    - name: Download Plex v2 signing key (Debian).
       ansible.builtin.get_url:
-        url: https://downloads.plex.tv/plex-keys/PlexSign.key
-        dest: /etc/apt/keyrings/plex.asc
+        url: https://downloads.plex.tv/plex-keys/PlexSign.v2.key
+        dest: /etc/apt/keyrings/plex-v2.asc
         mode: '0644'
+
+    # The repo line and keyring path below match exactly what the
+    # plexmediaserver package itself writes to sources.list.d/plex.list.
+    # apt errors out if one URL appears with two different signed-by keys,
+    # so this must stay identical to the package's line.
+    - name: Install dearmored Plex keyring where the package expects it (Debian).
+      ansible.builtin.command:
+        cmd: gpg --dearmor -o /usr/share/keyrings/plexmediaserver.v2.gpg /etc/apt/keyrings/plex-v2.asc
+        creates: /usr/share/keyrings/plexmediaserver.v2.gpg
 
     - name: Add Plex apt repo (Debian).
       ansible.builtin.apt_repository:
-        repo: "deb [arch=amd64 signed-by=/etc/apt/keyrings/plex.asc] https://downloads.plex.tv/repo/deb public main"
+        repo: "deb [signed-by=/usr/share/keyrings/plexmediaserver.v2.gpg] https://repo.plex.tv/deb/ public main"
+        filename: plex
         state: present
 
     - name: Apt install Plex
