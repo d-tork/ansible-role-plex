@@ -1,4 +1,8 @@
 ---
+# If the role opens the Plex ports (plexmediaserver-all ufw app profile, from
+# any source). Set to false to manage Plex firewall rules yourself.
+plex_manage_ufw: true
+
 # If Tautulli will get installed
 tautulli_install: false
 # Version of Tautulli to install, gets passed to git module

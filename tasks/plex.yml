@@ -52,6 +52,7 @@
       notify: restart plex
 
 - name: Allow Plex to local network.
+  when: plex_manage_ufw | bool
   block:
     - name: Copy Plex UFW configuration to server.
       ansible.builtin.copy:
